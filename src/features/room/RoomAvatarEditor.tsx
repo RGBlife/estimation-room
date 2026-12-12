@@ -4,7 +4,7 @@ import { normalizeAvatar } from '../avatar/avatar.ts';
 import type { AvatarOptions, Participant } from '../../types/room.ts';
 
 export default function RoomAvatarEditor({ participant, onSave, onClose }: {
-  participant: Participant;
+  participant: Pick<Participant, 'avatar'>;
   onSave: (avatar: AvatarOptions) => Promise<void>;
   onClose: () => void;
 }) {
@@ -27,7 +27,7 @@ export default function RoomAvatarEditor({ participant, onSave, onClose }: {
   return (
     <dialog ref={dialog} role="dialog" aria-labelledby="avatar-editor-title"
       onCancel={event => { event.preventDefault(); if (!saving) onClose(); }}
-      className="fixed inset-0 m-auto max-h-[90dvh] w-[min(620px,calc(100%-24px))] overflow-y-auto rounded-2xl border border-sp-border bg-sp-panel p-0 text-sp-text shadow-xl backdrop:bg-black/40">
+      className="sp-avatar-dialog fixed inset-0 m-auto max-h-[90dvh] w-[min(620px,calc(100%-24px))] overflow-y-auto rounded-2xl border border-sp-border bg-sp-panel p-0 text-sp-text shadow-xl backdrop:bg-black/40">
       <div className="sticky top-0 z-10 flex items-center justify-between border-b border-sp-border bg-sp-panel px-5 py-3">
         <h2 id="avatar-editor-title" className="text-lg font-bold">Your look at the table</h2>
         <button onClick={onClose} disabled={saving} aria-label="Close avatar editor" className="h-11 w-11 cursor-pointer rounded-md text-xl disabled:opacity-40">×</button>

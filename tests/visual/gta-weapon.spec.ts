@@ -11,10 +11,12 @@ test.describe('GTA Mode and weapon targeting', () => {
   });
 
   test('the weapon button disables once driving starts', async ({ page }) => {
-    const weapon = page.getByRole('button', { name: /Choose Your Weapon/ });
+    await page.getByRole('button', { name: 'Games' }).click();
+    const weapon = page.getByRole('menuitem', { name: /Throw something/ });
     await expect(weapon).toBeEnabled();
-    await page.getByRole('button', { name: /GTA Mode/ }).click();
+    await page.getByRole('menuitem', { name: /GTA Mode/ }).click();
     await expect(page.getByTestId('drive-state')).toContainText('driving:yes');
+    await page.getByRole('button', { name: 'Games' }).click();
     await expect(weapon).toBeDisabled();
   });
 
@@ -22,7 +24,8 @@ test.describe('GTA Mode and weapon targeting', () => {
     await page.getByTestId('equip-weapon').click();
     await expect(page.getByTestId('drive-state')).toContainText('weapon:paper-airplane');
 
-    await page.getByRole('button', { name: /GTA Mode/ }).click();
+    await page.getByRole('button', { name: 'Games' }).click();
+    await page.getByRole('menuitem', { name: /GTA Mode/ }).click();
     // The other order of events: disabling the button alone would leave
     // targeting live for the whole drive.
     await expect(page.getByTestId('drive-state')).toContainText('weapon:none');
@@ -31,14 +34,17 @@ test.describe('GTA Mode and weapon targeting', () => {
   test('no seat is a throw target while driving', async ({ page }) => {
     await page.getByTestId('equip-weapon').click();
     expect(await page.getByRole('button', { name: /^Throw at/ }).count()).toBeGreaterThan(0);
-    await page.getByRole('button', { name: /GTA Mode/ }).click();
+    await page.getByRole('button', { name: 'Games' }).click();
+    await page.getByRole('menuitem', { name: /GTA Mode/ }).click();
     expect(await page.getByRole('button', { name: /^Throw at/ }).count()).toBe(0);
   });
 
   test('the weapon button comes back once the drive ends', async ({ page }) => {
-    await page.getByRole('button', { name: /GTA Mode/ }).click();
+    await page.getByRole('button', { name: 'Games' }).click();
+    await page.getByRole('menuitem', { name: /GTA Mode/ }).click();
     await page.getByTestId('stop-drive').click();
-    await expect(page.getByRole('button', { name: /Choose Your Weapon/ })).toBeEnabled();
+    await page.getByRole('button', { name: 'Games' }).click();
+    await expect(page.getByRole('menuitem', { name: /Throw something/ })).toBeEnabled();
   });
 });
 

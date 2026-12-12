@@ -18,7 +18,7 @@ test('a room everyone has left stays open and can be rejoined', async ({ browser
     const [host, guest] = await Promise.all(contexts.map(c => c.newPage()));
     await Promise.all([ready(host), ready(guest)]);
     await host.getByLabel('Your name', { exact: true }).fill('Casey');
-    await host.getByRole('button', { name: 'or create a new room' }).click();
+    await host.getByRole('button', { name: 'Create a room' }).click();
     await host.getByRole('button', { name: 'Create room', exact: true }).click();
     await expect(roomMenu(host)).toBeVisible();
     const code = await host.evaluate(async () => {

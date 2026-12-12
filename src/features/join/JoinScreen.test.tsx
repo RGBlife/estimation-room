@@ -60,8 +60,8 @@ describe('JoinScreen', () => {
     const user = userEvent.setup();
     const { props } = renderJoinScreen();
 
-    await user.click(screen.getByText('or create a new room'));
-    expect(screen.getByText('or join an existing room')).toBeInTheDocument();
+    await user.click(screen.getByText('Create a room'));
+    expect(screen.getByText('Join a room')).toBeInTheDocument();
     expect(screen.getByText('Create room')).toBeInTheDocument();
 
     await user.type(screen.getByPlaceholderText('e.g. Sam Rivera'), 'Ada');
@@ -79,7 +79,7 @@ describe('JoinScreen', () => {
     // (inert) until creating.
     expect(screen.getByText('Estimation deck').closest('[inert]')).not.toBeNull();
 
-    await user.click(screen.getByText('or create a new room'));
+    await user.click(screen.getByText('Create a room'));
     expect(screen.getByText('Estimation deck').closest('[inert]')).toBeNull();
     expect(screen.getByRole('button', { name: 'Fibonacci' })).toHaveClass('bg-sp-accent');
   });
@@ -88,7 +88,7 @@ describe('JoinScreen', () => {
     const user = userEvent.setup();
     const { props } = renderJoinScreen();
 
-    await user.click(screen.getByText('or create a new room'));
+    await user.click(screen.getByText('Create a room'));
     await user.click(screen.getByRole('button', { name: 'T-shirt' }));
     await user.type(screen.getByPlaceholderText('e.g. Sam Rivera'), 'Ada');
     await user.click(screen.getByText('Create room'));
@@ -214,7 +214,7 @@ it('offers remembered teams only on create and trims an optional name', async ()
   const { props } = renderJoinScreen();
   expect(screen.getByLabelText(/Team name/).closest('[inert]')).not.toBeNull();
   await user.type(screen.getByLabelText('Your name'), 'Ada');
-  await user.click(screen.getByText('or create a new room'));
+  await user.click(screen.getByText('Create a room'));
   const input = screen.getByLabelText(/Team name/);
   expect(input).toHaveAttribute('maxLength', '40');
   expect(document.querySelector('datalist option')).toHaveAttribute('value', 'Platform');

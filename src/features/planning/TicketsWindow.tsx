@@ -52,6 +52,7 @@ export default function TicketsWindow({ tickets, activeTicketId, legacyTicket, u
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [showDetail, setShowDetail] = useState(!!activeTicketId || !!legacyTicket);
   const selected = tickets.find(t => t.id === selectedId);
   // Someone else removed the ticket being read: fall back to the first.
   useEffect(() => { if (selectedId && !selected && !manual) setSelectedId(tickets[0]?.id); }, [selectedId, selected, manual, tickets]);
@@ -66,7 +67,7 @@ export default function TicketsWindow({ tickets, activeTicketId, legacyTicket, u
   const upNext = shown.filter(t => t.id !== activeTicketId && !t.estimate);
   const estimated = shown.filter(t => t.id !== activeTicketId && t.estimate);
   const row = (ticket: BacklogTicket) => (
-    <li key={ticket.id}><button aria-pressed={!manual && selected?.id === ticket.id} onClick={() => { setSelectedId(ticket.id); setManual(false); }}>
+    <li key={ticket.id}><button aria-pressed={!manual && selected?.id === ticket.id} onClick={() => { setSelectedId(ticket.id); setShowDetail(true); setManual(false); }}>
       <span className="sp-ticket-meta"><strong>{ticket.key}</strong>{ticket.estimate && <span className="sp-estimate">{ticket.estimate.value}</span>}</span>
       <span className="sp-ticket-list-title">{ticket.title}</span>
       <span className="sp-ticket-people">
@@ -78,6 +79,7 @@ export default function TicketsWindow({ tickets, activeTicketId, legacyTicket, u
   const addDrafts = async (drafts: Array<TicketDraft & { id: string }>) => {
     await onChange({ operation: 'add', tickets: drafts });
     setSelectedId(drafts[0].id);
+    setShowDetail(true);
   };
   const run = async (action: () => Promise<void>) => {
     setBusy(true); setError('');
@@ -87,13 +89,13 @@ export default function TicketsWindow({ tickets, activeTicketId, legacyTicket, u
 
   return (
     <PlanningWindow title="Tickets" subtitle="The room's backlog, shared with everyone here." onClose={onClose} side="right" wide closing={closing}>
-      <div className="sp-ticket-browser">
+      <div className="sp-ticket-browser" data-detail={manual || (showDetail && !!(selected || legacyTicket))}>
         <section className="sp-ticket-list-pane" aria-label="Backlog">
           <div className="sp-backlog-heading">
             <h3>Backlog <span>{tickets.length > 0 && `${tickets.length} of ${MAX_TICKETS}`}</span></h3>
             {!empty && !adding && <button type="button" className="sp-planning-secondary" onClick={() => { setAdding(true); setManual(false); }} disabled={tickets.length >= MAX_TICKETS}>Add tickets</button>}
           </div>
-          {(empty || adding) && <AddTickets existing={tickets} onAdd={addDrafts} onManual={() => { setManual(true); setAdding(false); }} onCancel={empty ? undefined : () => setAdding(false)} />}
+          {(empty || adding) && <AddTickets existing={tickets} onAdd={addDrafts} onManual={() => { setManual(true); setShowDetail(true); setAdding(false); }} onCancel={empty ? undefined : () => setAdding(false)} />}
           {!empty && !adding && <div className="sp-ticket-filters"><input aria-label="Search tickets" placeholder="Search the backlog" value={search} onChange={e => setSearch(e.target.value)} /></div>}
           {!empty && (shown.length === 0
             ? <div className="sp-planning-empty"><h3>No matching tickets</h3><p>Try another word, or clear the search.</p><button className="sp-planning-secondary" onClick={() => setSearch('')}>Clear search</button></div>
@@ -108,7 +110,8 @@ export default function TicketsWindow({ tickets, activeTicketId, legacyTicket, u
             </div>)}
         </section>
         <section className="sp-ticket-detail" aria-label="Ticket details">
-          {manual ? <NewTicket onCancel={() => setManual(false)} onAdd={async draft => { await addDrafts([draft]); setManual(false); }} />
+          <button className="sp-back-to-list" onClick={() => { setShowDetail(false); setManual(false); }}>← Back to backlog</button>
+          {manual ? <NewTicket onCancel={() => { setManual(false); setShowDetail(false); }} onAdd={async draft => { await addDrafts([draft]); setManual(false); }} />
             : selected ? <TicketDetail key={selected.id} ticket={selected} uid={uid} participants={participants} isCreator={isCreator} isActive={selected.id === activeTicketId} onChange={onChange}
               onSelect={async id => { await onSelect(id); if (id) onClose(); }} />
             : legacyTicket ? <div className="sp-planning-empty"><h3>{legacyTicket.key} {legacyTicket.title}</h3><p>This ticket was chosen before the room had a shared backlog. Add it to the backlog to edit or highlight it.</p>

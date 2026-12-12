@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { AvatarBuilder, useAvatarPanelWidth } from '../avatar/index.js';
+import RoomAvatarEditor from '../room/RoomAvatarEditor.tsx';
 import ThemeToggle from '../../shared/ui/ThemeToggle.tsx';
-import { randomRoomCode } from './roomCode.ts';
 import { loadProfile, saveProfile } from './profile.ts';
 import RecentRooms from './RecentRooms.tsx';
 import { forgetRoom, loadRecentRooms } from './recentRooms.ts';
 import { useRoomStatuses, type PeekRoom } from './useRoomStatuses.ts';
-import { randomAvatar } from '../avatar/avatar.ts';
+import { participantAvatarSrc, randomAvatar } from '../avatar/avatar.ts';
 import { DECKS, DECK_ORDER, DEFAULT_DECK } from '../room/decks.ts';
 import type { AvatarOptions, DeckId } from '../../types/room.ts';
 import type { Theme } from '../../shared/lib/theme.ts';
@@ -58,9 +57,6 @@ export default function JoinScreen({ onJoin, onCreate, joinError, notice, prefil
   const [rejoiningCode, setRejoiningCode] = useState<string | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const { statuses: roomStatuses, refresh: refreshRoomStatus } = useRoomStatuses(recentRooms.map(r => r.code), peekRoom, ready);
-  const panelWidth = useAvatarPanelWidth(avatarExpanded);
-  const cardMaxWidth = panelWidth ? panelWidth + 56 : 460;
-
   // Persist as the user customizes, not just on join, so the look/name/role
   // survives closing the tab even if they never actually joined a room.
   useEffect(() => {
@@ -70,17 +66,12 @@ export default function JoinScreen({ onJoin, onCreate, joinError, notice, prefil
   const [teamName, setTeamName] = useState('');
   const teamNames = [...new Set(recentRooms.flatMap(r => r.teamName ? [r.teamName] : []))];
 
-  // Only a switch animates the heading, never the first paint.
-  const [switched, setSwitched] = useState(false);
-  const switchToCreate = () => { setMode('create'); setRoomCodeInput(randomRoomCode()); setSwitched(true); };
-  const switchToJoin = () => { setMode('join'); setRoomCodeInput(''); setSwitched(true); };
-
   const handleRoomCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
     setRoomCodeInput(v);
   };
 
-  const joinDisabled = !name.trim() || !roomCodeInput || busy || !ready;
+  const joinDisabled = !name.trim() || (mode === 'join' && !roomCodeInput) || busy || !ready;
 
   const handleSubmit = async () => {
     if (joinDisabled) return;
@@ -119,9 +110,7 @@ export default function JoinScreen({ onJoin, onCreate, joinError, notice, prefil
 
   const handleForget = (code: string) => setRecentRooms(forgetRoom(code));
 
-  // Enter submits whichever mode is active (join or create), from either text
-  // field. Not a <form> — the avatar customizer's own buttons live in this
-  // same card and would otherwise trigger a submit on click.
+  // Submit from text inputs while keeping the role and deck buttons independent.
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') {
       e.preventDefault();
@@ -131,7 +120,7 @@ export default function JoinScreen({ onJoin, onCreate, joinError, notice, prefil
 
   return (
     <div className="sp-join flex flex-1 items-center justify-center">
-      <div className="sp-join-layout" data-expanded={avatarExpanded} style={{ maxWidth: avatarExpanded ? cardMaxWidth + 370 : 1000 }}>
+      <div className="sp-join-layout">
         <header className="sp-join-header">
           <div className="sp-wordmark">
             <img src={`${import.meta.env.BASE_URL}favicon.svg?v=2`} alt="" width="28" height="28" />
@@ -166,29 +155,31 @@ export default function JoinScreen({ onJoin, onCreate, joinError, notice, prefil
 
           <div>
           <div onKeyDown={handleKeyDown} className="sp-join-card">
-          {/* Keyed on mode so the new heading fades in rather than swapping cold. */}
-          <div key={mode} className={`sp-join-card-heading${switched ? ' sp-join-heading-swap' : ''}`}>
-            <h2>{mode === 'create' ? 'Start a session' : 'Take a seat'}</h2>
-            <p>{mode === 'create' ? 'Choose a deck. Share the room code.' : 'Set your name and enter your room code.'}</p>
-          </div>
-
-          <AvatarBuilder avatar={avatar} onChange={setAvatar} onExpandedChange={setAvatarExpanded} />
-
-          <div className="sp-join-fields flex flex-col gap-3.5">
-            <div>
-              <label htmlFor="join-name" className="mb-1.5 block text-xs font-semibold text-sp-text-faint">Your name</label>
-              <input
-                ref={nameInputRef}
-                id="join-name"
-                autoComplete="name"
-                value={name}
-                onChange={e => setName(e.target.value)}
-                placeholder="e.g. Sam Rivera"
-                maxLength={40}
-                className="w-full rounded-lg border border-sp-border bg-sp-bg px-3 py-2.5 font-sp-font text-sm text-sp-text outline-none"
-              />
+            <div className="sp-join-modes" role="group" aria-label="Room options">
+              <button disabled={busy} aria-pressed={mode === 'join'} onClick={() => setMode('join')}>Join a room</button>
+              <button disabled={busy} aria-pressed={mode === 'create'} onClick={() => setMode('create')}>Create a room</button>
             </div>
-
+            <h2>{mode === 'create' ? 'Start a session' : prefillRoomCode && prefillRoomCode === roomCodeInput ? `Join ${roomCodeInput}` : 'Take a seat'}</h2>
+          <div className="sp-join-fields flex flex-col gap-3.5">
+            <div className="sp-identity">
+              <button type="button" onClick={() => setAvatarExpanded(true)} aria-label="Customise your avatar" aria-haspopup="dialog">
+                <img src={participantAvatarSrc({ avatar })} width="60" height="60" alt="" />
+                <span aria-hidden="true">✎</span>
+              </button>
+              <div>
+                <label htmlFor="join-name" className="mb-1.5 block text-xs font-semibold text-sp-text-faint">Your name</label>
+                <input
+                  ref={nameInputRef}
+                  id="join-name"
+                  autoComplete="name"
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  placeholder="e.g. Sam Rivera"
+                  maxLength={40}
+                  className="w-full rounded-lg border border-sp-border bg-sp-bg px-3 py-2.5 font-sp-font text-sm text-sp-text outline-none"
+                />
+              </div>
+            </div>
             <ModeField open={mode === 'create'}>
               <label htmlFor="join-team-name" className="mb-1.5 block text-xs font-semibold text-sp-text-faint">Team name <span className="font-normal">(optional)</span></label>
               <input id="join-team-name" list="recent-team-names" value={teamName} onChange={e => setTeamName(e.target.value)}
@@ -197,9 +188,24 @@ export default function JoinScreen({ onJoin, onCreate, joinError, notice, prefil
               <datalist id="recent-team-names">{teamNames.map(name => <option key={name} value={name} />)}</datalist>
             </ModeField>
 
+            {mode === 'join' && (
+              <div>
+                <label htmlFor="join-code" className="mb-1.5 block text-xs font-semibold text-sp-text-faint">Room code</label>
+                <input
+                  id="join-code"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={roomCodeInput}
+                  onChange={handleRoomCodeChange}
+                  placeholder="Enter your room code"
+                  maxLength={6}
+                  className={`w-full rounded-lg border border-sp-border bg-sp-bg px-3 py-2.5 text-sm text-sp-text outline-none ${roomCodeInput ? 'font-sp-mono tracking-[0.1em] uppercase' : 'font-sp-font'}`}
+                />
+              </div>
+            )}
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-sp-text-faint">Your role this round</label>
-              <div className="relative flex rounded-lg border border-sp-border bg-sp-bg p-[3px]">
+              <label className="mb-1.5 block text-xs font-semibold text-sp-text-faint">Join as</label>
+              <div className="sp-role relative flex rounded-lg border border-sp-border bg-sp-bg p-[3px]">
                 <div
                   className="absolute top-[3px] bottom-[3px] left-[3px] w-[calc(50%-3px)] rounded-md bg-sp-accent transition-transform duration-[220ms] ease-[cubic-bezier(0.2,0.8,0.2,1)]"
                   style={{ transform: role === 'observer' ? 'translateX(100%)' : 'translateX(0)' }}
@@ -250,42 +256,14 @@ export default function JoinScreen({ onJoin, onCreate, joinError, notice, prefil
                     );
                   })}
                 </div>
+                <p className="sp-deck-preview">{DECKS[deck].values?.map(card => card.value).join('  ')}</p>
             </ModeField>
-
-            {mode === 'create' ? (
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold text-sp-text-faint">Room code</label>
-                <div className="w-full rounded-lg border border-sp-border bg-sp-bg px-3 py-2.5 font-sp-mono text-sm tracking-[0.1em] text-sp-accent-text">
-                  {roomCodeInput} <span className="font-sp-font text-xs tracking-normal text-sp-text-placeholder">— new room</span>
-                </div>
-              </div>
-            ) : (
-              <div>
-                <label htmlFor="join-code" className="mb-1.5 block text-xs font-semibold text-sp-text-faint">Room code</label>
-                <input
-                  id="join-code"
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={roomCodeInput}
-                  onChange={handleRoomCodeChange}
-                  placeholder="Enter your room code"
-                  maxLength={6}
-                  className={`w-full rounded-lg border border-sp-border bg-sp-bg px-3 py-2.5 text-sm text-sp-text outline-none ${roomCodeInput ? 'font-sp-mono tracking-[0.1em] uppercase' : 'font-sp-font'}`}
-                />
-              </div>
-            )}
 
             <button
               onClick={handleSubmit}
               disabled={joinDisabled}
               className={`mt-1.5 w-full rounded-lg border-none bg-sp-accent p-3 font-sp-font text-sm font-bold text-sp-bg ${joinDisabled ? 'cursor-default opacity-60' : 'cursor-pointer opacity-100'}`}
             >{busy ? 'Please wait…' : !ready ? 'Connecting…' : (mode === 'create' ? 'Create room' : 'Join room')}</button>
-
-            {mode === 'join' ? (
-              <button onClick={switchToCreate} className="cursor-pointer border-none bg-transparent p-0.5 text-center text-[13px] text-sp-text-faint">or create a new room</button>
-            ) : (
-              <button onClick={switchToJoin} className="cursor-pointer border-none bg-transparent p-0.5 text-center text-[13px] text-sp-text-faint">or join an existing room</button>
-            )}
 
             {joinError && (
               <div role="alert" className="text-center text-[13px] text-sp-warn-text">{joinError}</div>
@@ -297,6 +275,7 @@ export default function JoinScreen({ onJoin, onCreate, joinError, notice, prefil
           </div>
         </div>
 
+          {avatarExpanded && <RoomAvatarEditor participant={{ avatar }} onSave={async value => setAvatar(value)} onClose={() => setAvatarExpanded(false)} />}
           <p className="sp-join-footnote">No account needed. Your avatar is saved on this device.</p>
           {import.meta.env.DEV && (
             <p className="sp-join-footnote">

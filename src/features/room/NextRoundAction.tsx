@@ -6,7 +6,7 @@ export interface NextTicket { key?: string; title: string; onStart: () => void }
 export default function NextRoundAction({ onStartNextRound, nextTicket }: { onStartNextRound: () => void; nextTicket?: NextTicket | null }) {
   const name = nextTicket ? nextTicket.key ?? (nextTicket.title.length > 28 ? `${nextTicket.title.slice(0, 27)}…` : nextTicket.title) : '';
   return (
-    <div className="flex flex-col items-center gap-1.5">
+    <div className="sp-next-round flex flex-col items-center gap-1.5">
       <div className="sp-kbd-hint-wrap">
         <div className="sp-kbd-hint rounded-md border border-sp-border-strong bg-sp-panel-3 px-1.5 py-0.5 text-[11px] font-semibold text-sp-text-dim shadow-sp-sm">
           Enter

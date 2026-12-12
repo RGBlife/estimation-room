@@ -131,8 +131,6 @@ export default function RoomHeader({
         items: DECK_ORDER.map(id => ({ label: DECKS[id].name, selected: id === deck.id, onSelect: () => onSwitchDeck(id) })),
       }] : []}
       items={[
-        // On a phone GTA Mode has no room in the header.
-        ...(narrow && canDrive ? [{ label: '🚗 GTA Mode', onSelect: onStartDriving }] : []),
         { label: theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme', onSelect: onToggleTheme },
         isObserver
           ? { label: 'Switch to voting', onSelect: () => onSwitchRole(false), accent: true }
@@ -142,34 +140,40 @@ export default function RoomHeader({
     />
   );
 
-  // The weapon is tied to what you're doing right now and turns into
-  // "Cancel" mid-throw, so it's never hidden. Not while driving: the tray is
-  // a full-screen scrim over a live physics loop that reads the same keys.
-  // Cancel stays enabled so anyone already targeting can back out.
-  const weapon = equippedWeaponId ? (
+  const games = (
+    <RoomMenu
+      label="Games"
+      size={control}
+      trigger={<>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="4" />
+          <path d="M8 8h.1M16 8h.1M12 12h.1M8 16h.1M16 16h.1" strokeWidth="3" />
+        </svg>
+        {!narrow && 'Games'}
+        {arcade?.available && arcade.alert && <span className="sp-arcade-door-dot" />}
+      </>}
+      items={[
+        { label: 'Throw something', disabled: isDriving, onSelect: onOpenWeaponTray },
+        ...(arcade ? [{ label: 'Arcade', disabled: !arcade.available, onSelect: arcade.onOpen,
+          detail: arcade.available ? [arcade.alert, arcade.coins ? `${arcade.coins} coins` : ''].filter(Boolean).join(' · ') : 'After reveal' }] : []),
+        ...(canDrive ? [{ label: 'GTA Mode', disabled: isDriving, onSelect: onStartDriving }] : []),
+      ]}
+    />
+  );
+
+  const cancel = equippedWeaponId && (
     <button
       onClick={onCancelTargeting}
       aria-label={narrow ? `Cancel throwing ${weaponLabel}` : undefined}
       className="min-h-[36px] cursor-pointer whitespace-nowrap rounded-md border border-sp-accent-border bg-sp-accent-panel-2 px-3 font-sp-font text-xs font-bold text-sp-accent-text"
       style={{ minHeight: control }}
     >{narrow ? 'Cancel' : `Cancel throwing ${weaponLabel}`}</button>
-  ) : (
-    <button
-      onClick={onOpenWeaponTray}
-      disabled={isDriving}
-      title={isDriving ? 'Not available while driving' : undefined}
-      aria-label={narrow ? (isDriving ? 'Choose Your Weapon (unavailable while driving)' : 'Choose Your Weapon') : undefined}
-      style={narrow ? { width: control, height: control } : { minHeight: control }}
-      className={`flex items-center justify-center whitespace-nowrap rounded-md border-none font-sp-font text-xs font-bold ${narrow ? 'text-base' : 'px-3.5'} ${
-        isDriving ? 'cursor-default bg-sp-panel-2 text-sp-text-faint opacity-50' : 'cursor-pointer bg-sp-accent text-sp-bg'
-      }`}
-    >{narrow ? '🎯' : '🎯 Choose Your Weapon'}</button>
   );
 
   return (
     <div
       ref={headerRef}
-      className={`sp-room-header flex flex-wrap items-center justify-between border-b border-sp-border ${narrow ? 'gap-2 px-3 py-2.5' : snug ? 'gap-3 px-4 py-3' : 'gap-5 px-7 py-4'}`}
+      className={`sp-room-header flex flex-wrap items-center justify-between border-b border-sp-border ${narrow ? 'gap-2 px-3 py-2.5' : snug ? 'gap-3 px-4 py-3' : 'gap-5 px-7 py-2.5'}`}
     >
       {/* nowrap: the room code must stay on the row it aligns with. */}
       <div className={`flex min-w-0 flex-1 flex-nowrap items-center ${narrow ? 'gap-2' : 'gap-4'}`}>
@@ -186,7 +190,7 @@ export default function RoomHeader({
           <span aria-hidden="true" className="font-sp-mono text-[13px] tracking-[0.08em]">{roomCode}</span>
           {narrow
             ? <span aria-hidden="true" className="text-[12px] text-sp-text-faint">{copied ? '✓' : LINK_ICON}</span>
-            : <span aria-hidden="true" className="text-[11px] text-sp-text-faint">{copied ? 'link copied' : 'copy link'}</span>}
+            : <span aria-hidden="true" className="text-[13px] text-sp-text-dim">{copied ? 'link copied' : 'Invite'}</span>}
         </button>
         {/* Only the name yields space; the code and tap targets stay intact. */}
         {isCreator && onRename ? <TeamNameEditor teamName={teamName} onSave={onRename} compact={narrow} />
@@ -197,45 +201,10 @@ export default function RoomHeader({
       </div>
 
       <div className={`flex items-center ${narrow ? 'gap-2' : 'gap-3'}`}>
-        {weapon}
-        {!narrow && canDrive && (
-          <button
-            onClick={onStartDriving}
-            disabled={isDriving}
-            style={{ minHeight: control }}
-            className={`whitespace-nowrap rounded-md border-none px-3.5 font-sp-font text-xs font-bold ${
-              isDriving ? 'cursor-default bg-sp-panel-2 text-sp-text-faint opacity-50' : 'cursor-pointer bg-sp-accent text-sp-bg'
-            }`}
-          >🚗 GTA Mode</button>
-        )}
-        {arcade && <ArcadeButton {...arcade} compact={narrow} size={control} />}
+        {cancel}
+        {games}
         {room}
       </div>
     </div>
-  );
-}
-
-// The Arcade's door: dim until the votes are revealed, with your balance
-// once there is one, and a dot (with two beats of pulse) when a challenge or
-// your move is waiting.
-function ArcadeButton({ coins, available, alert, onOpen, compact, size }: NonNullable<RoomHeaderProps['arcade']> & { compact: boolean; size: number }) {
-  const name = !available ? 'Arcade, opens after the reveal' : ['Arcade', alert, coins > 0 ? `${coins} coins` : undefined].filter(Boolean).join(', ');
-  return (
-    <button
-      onClick={() => { if (available) onOpen(); }}
-      aria-disabled={!available}
-      aria-label={name}
-      title={available ? undefined : 'Opens after the reveal'}
-      data-alert={available && !!alert}
-      style={compact ? { width: size, height: size } : { minHeight: size }}
-      className={`sp-arcade-door relative flex items-center justify-center gap-2 whitespace-nowrap rounded-md border font-sp-font text-xs font-bold ${compact ? '' : 'px-3'} ${
-        available ? 'cursor-pointer border-sp-accent-border bg-sp-accent-panel text-sp-text' : 'cursor-default border-sp-border bg-sp-panel-2 text-sp-text-faint'
-      }`}
-    >
-      <span aria-hidden="true" className={compact ? 'text-base' : ''}>🕹</span>
-      {!compact && <span aria-hidden="true">Arcade</span>}
-      {!compact && coins > 0 && <span aria-hidden="true" className="rounded-full bg-sp-panel px-1.5 py-0.5 tabular-nums">🪙 {coins}</span>}
-      {available && alert && <span aria-hidden="true" className="sp-arcade-door-dot" />}
-    </button>
   );
 }

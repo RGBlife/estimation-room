@@ -97,14 +97,13 @@ const END_SEAT_BREAKPOINT = '(min-width: 640px)';
 // flat bucket, which is what made a 390px phone and an 890px laptop render
 // identically.
 const WIDTH_FLOOR_BREAKPOINTS = [
-  { minWidth: 1600, floor: 620 },
-  { minWidth: 1200, floor: 520 },
-  { minWidth: 900, floor: 420 },
+  { minWidth: 1600, floor: 760 },
+  { minWidth: 1200, floor: 660 },
+  { minWidth: 900, floor: 520 },
   // A tablet was landing on the 300 floor and, with a small room, ending up
   // with the table at its 200px bare minimum inside a 736px stage -- mostly
-  // empty space either side. 380 fills the width sensibly without letting
-  // the table balloon: it stays a step below the 900px band's 420.
-  { minWidth: 640, floor: 380 },
+  // empty space either side. Keep a smaller floor here than on laptops.
+  { minWidth: 640, floor: 440 },
   { minWidth: 0, floor: 0 },
 ];
 const HEIGHT_BREAKPOINTS = [
@@ -388,7 +387,7 @@ const Seat = memo(function Seat({ seat, reverse, canTarget, onThrowAt, registerS
                 style={{ animationDelay: `${seat.flipDelay}ms` }}
               >
                 <div
-                  className="sp-flip-face rounded-[5px] border border-sp-border-strong bg-sp-card-bg font-sp-mono font-bold text-sp-text-dim"
+                  className="sp-card-back sp-flip-face rounded-[5px] border border-sp-border-strong bg-sp-card-bg font-sp-mono font-bold text-sp-text-dim"
                   style={{ width: cardW, height: sizes.cardH, fontSize: sizes.cardFont }}
                 >✓</div>
                 <div
@@ -404,7 +403,7 @@ const Seat = memo(function Seat({ seat, reverse, canTarget, onThrowAt, registerS
               </div>
             ) : (
               <div
-                className="flex h-full w-full items-center justify-center rounded-[5px] border border-sp-border-strong bg-sp-card-bg font-sp-mono font-bold text-sp-text-dim"
+                className="sp-card-back flex h-full w-full items-center justify-center rounded-[5px] border border-sp-border-strong bg-sp-card-bg font-sp-mono font-bold text-sp-text-dim"
                 style={{ fontSize: sizes.cardFont }}
               >✓</div>
             )}
@@ -485,7 +484,7 @@ function ParticipantGrid({ seats, canTarget, onThrowAt, registerSeatNode, onNudg
                 seat.showValue && seat.voteValue != null
                   ? 'border border-sp-border-strong bg-sp-card-bg px-1.5 text-sp-text'
                   : seat.showPlaced
-                    ? 'border border-sp-border-strong bg-sp-card-bg px-2 text-sp-text-dim'
+                    ? 'sp-card-back border border-sp-border-strong px-2'
                     : 'border border-dashed border-sp-border-strong px-2 text-sp-text-faintest'
               }`}
               style={{ minWidth: 36 }}
@@ -1239,14 +1238,14 @@ export default function SeatTable({
               </div>
 
               {isRevealed && (
-                <div className="relative text-center text-xs text-sp-text-dim">
+                <div className="relative text-center text-base text-sp-text-dim">
                   <div className="font-semibold">{votedCount}/{n} voted</div>
-                  {votedCount < n && <div className="mt-1">Still accepting votes</div>}
+                  {votedCount < n && <div className="mt-1">Late votes welcome</div>}
                 </div>
               )}
               {!isRevealed && (
                 <div className="relative flex flex-col items-center gap-2">
-                  <div aria-hidden="true" className="font-sp-mono text-[13px] font-bold text-sp-text-dim">{votedCount}/{n}</div>
+                  <div aria-hidden="true" className="font-sp-mono text-base font-bold text-sp-text">{allVoted ? 'Everyone voted' : <><span>{votedCount}/{n}</span> voted</>}</div>
                   <button
                     onClick={onReveal}
                     disabled={!anyVote}

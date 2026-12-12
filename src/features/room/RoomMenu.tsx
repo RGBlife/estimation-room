@@ -60,7 +60,7 @@ export default function RoomMenu({ items, groups = [], size = 44, label = 'Room 
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
     };
     const onEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') { setOpen(false); triggerRef.current?.focus(); }
     };
     document.addEventListener('mousedown', onClickOutside);
     document.addEventListener('keydown', onEscape);

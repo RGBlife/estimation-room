@@ -54,7 +54,8 @@ test('seven players reveal, nudge, drive and retain simultaneous table damage', 
     await expect(pages[0].getByText('2/7 voted', { exact: true })).toBeVisible();
     await expect(pages[0].getByText('6.5', { exact: true })).toBeVisible();
     await expect(pages[0].getByRole('button', { name: 'Reveal votes', exact: true })).toHaveCount(0);
-    await Promise.all(pages.map(page => page.getByRole('button', { name: '🚗 GTA Mode', exact: true }).click()));
+    await Promise.all(pages.map(page => page.getByRole('button', { name: 'Games' }).click()));
+    await Promise.all(pages.map(page => page.getByRole('menuitem', { name: 'GTA Mode', exact: true }).click()));
     await Promise.all(pages.map(page => expect(page.getByRole('button', { name: 'End drive', exact: true })).toBeVisible()));
     await Promise.all(pages.map(page => page.keyboard.down('w')));
     await pages[0].waitForTimeout(600);
@@ -112,7 +113,7 @@ test('observer throws and avatar edits reach another participant', async ({ brow
     const [host, observer] = await Promise.all(contexts.map(c => c.newPage()));
     await Promise.all([ready(host), ready(observer)]);
     await host.getByLabel('Your name', { exact: true }).fill('Host');
-    await host.getByRole('button', { name: 'or create a new room' }).click();
+    await host.getByRole('button', { name: 'Create a room' }).click();
     await host.getByRole('button', { name: 'Create room', exact: true }).click();
     await expect(roomMenu(host)).toBeVisible();
     const code = new URL(host.url()).searchParams.get('room')!;
@@ -134,7 +135,8 @@ test('observer throws and avatar edits reach another participant', async ({ brow
       });
     });
     for (const label of ['Peanut', 'Tomato', 'Spec document', 'Rubber chicken', 'Cheese', 'Stale pastry']) {
-      await observer.getByRole('button', { name: /Choose Your Weapon/ }).click();
+      await observer.getByRole('button', { name: 'Games' }).click();
+      await observer.getByRole('menuitem', { name: /Throw something/ }).click();
       await observer.getByRole('button', { name: label, exact: true }).click();
       await observer.getByRole('button', { name: 'Throw at Host', exact: true }).click();
       await observer.getByRole('button', { name: /Cancel throwing/ }).click();

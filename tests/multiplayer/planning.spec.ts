@@ -112,7 +112,7 @@ test('two browsers share readiness and a backlog, and estimate the selected tick
     await expect(guest.getByRole('button', { name: 'Tickets 2', exact: true })).toBeVisible();
     await Promise.all([host, guest].map(p => leaveRoom(p)));
     // Presets are device-wide: a different room gets the saved criteria.
-    await host.getByRole('button', { name: 'or create a new room' }).click();
+    await host.getByRole('button', { name: 'Create a room' }).click();
     await host.getByRole('button', { name: 'Create room', exact: true }).click();
     await host.getByRole('button', { name: /Readiness/ }).click();
     await host.getByLabel('Start from a preset').selectOption({ label: 'Across rooms' });
