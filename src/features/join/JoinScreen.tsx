@@ -119,7 +119,7 @@ export default function JoinScreen({ onJoin, onCreate, joinError, notice, prefil
   };
 
   return (
-    <div className="sp-join flex flex-1 items-center justify-center">
+    <div className="sp-join flex flex-1 items-start justify-center">
       <div className="sp-join-layout">
         <header className="sp-join-header">
           <div className="sp-wordmark">
@@ -159,7 +159,10 @@ export default function JoinScreen({ onJoin, onCreate, joinError, notice, prefil
               <button disabled={busy} aria-pressed={mode === 'join'} onClick={() => setMode('join')}>Join a room</button>
               <button disabled={busy} aria-pressed={mode === 'create'} onClick={() => setMode('create')}>Create a room</button>
             </div>
-            <h2>{mode === 'create' ? 'Start a session' : prefillRoomCode && prefillRoomCode === roomCodeInput ? `Join ${roomCodeInput}` : 'Take a seat'}</h2>
+            <h2 className="sp-mode-slot">
+              <span aria-hidden={mode !== 'join'}>{prefillRoomCode && prefillRoomCode === roomCodeInput ? `Join ${roomCodeInput}` : 'Take a seat'}</span>
+              <span aria-hidden={mode !== 'create'}>Start a session</span>
+            </h2>
           <div className="sp-join-fields flex flex-col gap-3.5">
             <div className="sp-identity">
               <button type="button" onClick={() => setAvatarExpanded(true)} aria-label="Customise your avatar" aria-haspopup="dialog">
@@ -180,16 +183,8 @@ export default function JoinScreen({ onJoin, onCreate, joinError, notice, prefil
                 />
               </div>
             </div>
-            <ModeField open={mode === 'create'}>
-              <label htmlFor="join-team-name" className="mb-1.5 block text-xs font-semibold text-sp-text-faint">Team name <span className="font-normal">(optional)</span></label>
-              <input id="join-team-name" list="recent-team-names" value={teamName} onChange={e => setTeamName(e.target.value)}
-                placeholder="e.g. The Trailblazers" maxLength={40}
-                className="w-full rounded-lg border border-sp-border bg-sp-bg px-3 py-2.5 font-sp-font text-sm text-sp-text outline-none" />
-              <datalist id="recent-team-names">{teamNames.map(name => <option key={name} value={name} />)}</datalist>
-            </ModeField>
-
-            {mode === 'join' && (
-              <div>
+            <div className="sp-mode-slot">
+              <div inert={mode !== 'join'}>
                 <label htmlFor="join-code" className="mb-1.5 block text-xs font-semibold text-sp-text-faint">Room code</label>
                 <input
                   id="join-code"
@@ -202,7 +197,14 @@ export default function JoinScreen({ onJoin, onCreate, joinError, notice, prefil
                   className={`w-full rounded-lg border border-sp-border bg-sp-bg px-3 py-2.5 text-sm text-sp-text outline-none ${roomCodeInput ? 'font-sp-mono tracking-[0.1em] uppercase' : 'font-sp-font'}`}
                 />
               </div>
-            )}
+              <div inert={mode !== 'create'}>
+                <label htmlFor="join-team-name" className="mb-1.5 block text-xs font-semibold text-sp-text-faint">Team name <span className="font-normal">(optional)</span></label>
+                <input id="join-team-name" list="recent-team-names" value={teamName} onChange={e => setTeamName(e.target.value)}
+                  placeholder="e.g. The Trailblazers" maxLength={40}
+                  className="w-full rounded-lg border border-sp-border bg-sp-bg px-3 py-2.5 font-sp-font text-sm text-sp-text outline-none" />
+                <datalist id="recent-team-names">{teamNames.map(name => <option key={name} value={name} />)}</datalist>
+              </div>
+            </div>
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-sp-text-faint">Join as</label>
               <div className="sp-role relative flex rounded-lg border border-sp-border bg-sp-bg p-[3px]">
@@ -263,7 +265,14 @@ export default function JoinScreen({ onJoin, onCreate, joinError, notice, prefil
               onClick={handleSubmit}
               disabled={joinDisabled}
               className={`mt-1.5 w-full rounded-lg border-none bg-sp-accent p-3 font-sp-font text-sm font-bold text-sp-bg ${joinDisabled ? 'cursor-default opacity-60' : 'cursor-pointer opacity-100'}`}
-            >{busy ? 'Please wait…' : !ready ? 'Connecting…' : (mode === 'create' ? 'Create room' : 'Join room')}</button>
+            >
+              {busy ? 'Please wait…' : !ready ? 'Connecting…' : (
+                <span className="sp-mode-slot">
+                  <span aria-hidden={mode !== 'join'}>Join room</span>
+                  <span aria-hidden={mode !== 'create'}>Create room</span>
+                </span>
+              )}
+            </button>
 
             {joinError && (
               <div role="alert" className="text-center text-[13px] text-sp-warn-text">{joinError}</div>

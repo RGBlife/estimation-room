@@ -20,6 +20,10 @@ for (const theme of ['light', 'dark']) {
     await page.getByRole('button', { name: 'Create a room' }).click();
     await expect(page.getByRole('button', { name: 'Create room', exact: true })).toBeEnabled();
     await page.getByLabel(/Team name/).fill('W'.repeat(40));
+    await page.locator('.sp-join-card').evaluate(async card => {
+      await Promise.all(card.getAnimations({ subtree: true }).map(animation => animation.finished));
+    });
+    await expect(page.getByRole('button', { name: 'Create room', exact: true })).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: test.info().outputPath(`create-team-${theme}.png`), fullPage: true });
     expect(await fits()).toBe(true);
     const inputSize = await page.getByLabel('Your name', { exact: true }).evaluate(el => parseFloat(getComputedStyle(el).fontSize));
@@ -200,4 +204,33 @@ test('eight different estimates fit on one line on a phone', async ({ page }) =>
   const bars = page.locator('.sp-dist-column');
   await expect(bars).toHaveCount(8);
   expect(await bars.evaluateAll(nodes => new Set(nodes.map(node => (node as HTMLElement).offsetTop)).size)).toBe(1);
+});
+
+test('switching modes anchors the wordmark and shared fields throughout the transition', async ({ page }) => {
+  await page.goto('/?visual-test=join');
+  await page.getByLabel('Room code').fill('ABCD');
+  await page.evaluate(() => document.fonts.ready);
+  const anchors = '.sp-wordmark, .sp-join-intro, .sp-join-modes, #join-name, .sp-role';
+  const positions = await page.locator(anchors).evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().top));
+  for (const mode of ['Create a room', 'Join a room']) {
+    await page.getByRole('button', { name: mode, exact: true }).click();
+    const movement = await page.evaluate(async ({ anchors, positions }) => {
+      let delta = 0;
+      const start = performance.now();
+      do {
+        await new Promise(requestAnimationFrame);
+        document.querySelectorAll(anchors).forEach((node, i) => {
+          delta = Math.max(delta, Math.abs(positions[i] - node.getBoundingClientRect().top));
+        });
+      } while (performance.now() - start < 350);
+      return delta;
+    }, { anchors, positions });
+    expect(movement).toBeLessThan(1);
+    if (mode === 'Create a room') await page.getByLabel(/Team name/).fill('Orchard');
+  }
+  await expect(page.getByLabel('Room code')).toHaveValue('ABCD');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('button', { name: 'Create a room' }).click();
+  await expect(page.getByLabel(/Team name/)).toHaveValue('Orchard');
+  await expect(page.locator('.sp-mode-slot > div:not([inert])')).toHaveCSS('opacity', '1');
 });

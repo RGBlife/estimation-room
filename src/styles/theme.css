@@ -97,7 +97,8 @@ body {
 .sp-app :focus-visible { outline: 3px solid var(--sp-accent-text); outline-offset: 4px; }
 .sp-app input:focus-visible { outline-offset: 1px; border-color: var(--sp-accent-text); }
 
-.sp-join { padding: 36px 32px; min-height: 100vh; min-height: 100dvh; }
+/* Anchor the wordmark and intro independently of the changing form height. */
+.sp-join { padding: max(36px, calc(50svh - 330px)) 32px 36px; min-height: 100vh; min-height: 100dvh; }
 /* "Around the table": public stats below the join screen, reached by
    scrolling. The hero keeps the full first screen (min-height above). */
 .sp-stats { padding: 8px 32px 72px; }
@@ -128,7 +129,7 @@ body {
 .sp-brand-cards i { position: absolute; width: 21px; height: 29px; border: 2px solid var(--sp-text); border-radius: 4px; background: var(--sp-bg); }
 .sp-brand-cards i:first-child { transform: rotate(-14deg); left: 0; top: 3px; }
 .sp-brand-cards i:last-child { transform: rotate(10deg); left: 10px; background: var(--sp-accent); }
-.sp-join-workspace { display: grid; grid-template-columns: minmax(270px, .9fr) minmax(0, 1fr); gap: 68px; align-items: center; }
+.sp-join-workspace { display: grid; grid-template-columns: minmax(270px, .9fr) minmax(0, 1fr); gap: 68px; align-items: start; }
 .sp-join-intro h1 { font-family: var(--sp-display); font-size: clamp(54px, 5.4vw, 68px); font-weight: 700; line-height: .96; letter-spacing: -.025em; }
 .sp-join-intro > p { max-width: 30ch; margin-top: 22px; font-size: 17px; line-height: 1.5; color: var(--sp-text-dimmer); }
 .sp-card-hand { position: relative; height: 260px; margin: 40px 0 0 30px; }
@@ -174,16 +175,28 @@ body {
 @media (hover: none) { .sp-room-card-forget { opacity: 1; width: 32px; height: 32px; } }
 .sp-join-card { padding: 26px 28px; border: 1px solid var(--sp-border-strong); border-radius: 14px; background: var(--sp-panel); box-shadow: 0 12px 36px -22px #142c4c55; }
 .sp-join-modes { display: flex; gap: 24px; border-bottom: 1px solid var(--sp-border); }
-.sp-join-modes button { cursor: pointer; min-height: 44px; padding: 0 0 10px; color: var(--sp-text-faint); border-bottom: 2px solid transparent; font-weight: 650; font-size: 15px; }
+.sp-join-modes button { cursor: pointer; min-height: 44px; padding: 0 0 10px; color: var(--sp-text-faint); border-bottom: 2px solid transparent; transition: color 160ms ease, border-color 160ms ease; font-weight: 650; font-size: 15px; }
 .sp-join-modes button[aria-pressed=true] { color: var(--sp-accent-text); border-color: currentColor; }
 .sp-join-card h2 { margin: 22px 0 18px; font: 700 28px/1.15 var(--sp-display); letter-spacing: -.025em; }
+/* Both alternatives occupy one grid cell. Only the deck changes the height. */
+.sp-mode-slot { display: grid; grid-template-columns: minmax(0, 1fr); }
+.sp-mode-slot > * {
+  grid-area: 1 / 1;
+  transition: opacity 150ms ease 75ms, transform 210ms ease-out 50ms;
+}
+.sp-mode-slot > :is([inert], [aria-hidden=true]) {
+  opacity: 0;
+  transform: translateY(-3px);
+  pointer-events: none;
+  transition: opacity 85ms ease-out, transform 120ms ease-in;
+}
 .sp-join-fields label { font-size: 14px; color: var(--sp-text-dim); }
 .sp-identity { display: grid; grid-template-columns: 60px minmax(0,1fr); align-items: end; gap: 16px; }
 .sp-identity button { position: relative; cursor: pointer; border-radius: 50%; }
 .sp-identity img { border-radius: 50%; }
 .sp-identity span { position: absolute; right: -3px; bottom: -2px; width: 23px; line-height: 21px; border: 1px solid var(--sp-border-strong); border-radius: 50%; background: var(--sp-panel); }
 .sp-deck-preview { text-align: center; font-size: 13px; white-space: pre-wrap; color: var(--sp-text-faint); margin-top: 10px; }
-.sp-join-fields > button { font-size: 16px; }
+.sp-join-fields > button { font-size: 16px; transition: opacity 180ms ease, background-color 150ms ease; }
 .sp-join-fields > button:enabled:hover { background: var(--sp-accent-hover); }
 .sp-join-card input:focus-visible { outline: 2px solid var(--sp-accent); outline-offset: 0; }
 .sp-join-card input { min-height: 46px; font-size: 16px; transition: border-color 120ms ease; }
@@ -198,6 +211,10 @@ body {
 .sp-number-card::before { top: 4px; left: 5px; }
 .sp-number-card::after { bottom: 4px; right: 5px; transform: rotate(180deg); }
 @media (hover: hover) { .sp-vote-card:hover { border-color: var(--sp-accent-text); background-color: var(--sp-accent-panel); } }
+@media (min-width: 901px) and (max-height: 780px) {
+  .sp-join { padding-top: 20px; }
+  .sp-join-header { margin-bottom: 20px; }
+}
 @media (max-width: 900px) {
   .sp-join-workspace { grid-template-columns: 1fr; gap: 26px; }
   .sp-join-layout { max-width: 680px !important; }
@@ -237,7 +254,7 @@ body {
   .sp-room-card-status { margin-top: 8px; font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sp-join *, .sp-vote-card, .sp-dist-column, .sp-dist-bar, .sp-dist-average { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
+  .sp-join *, .sp-vote-card, .sp-dist-column, .sp-dist-bar, .sp-dist-average { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; transition-delay: 0ms !important; }
 }
 
 * {
