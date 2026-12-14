@@ -18,7 +18,7 @@ test('a room everyone has left stays open and can be rejoined', async ({ browser
     const [host, guest] = await Promise.all(contexts.map(c => c.newPage()));
     await Promise.all([ready(host), ready(guest)]);
     await host.getByLabel('Your name', { exact: true }).fill('Casey');
-    await host.getByRole('button', { name: 'or create a new room' }).click();
+    await host.getByRole('button', { name: 'Create a room' }).click();
     await host.getByRole('button', { name: 'Create room', exact: true }).click();
     await expect(roomMenu(host)).toBeVisible();
     const code = await host.evaluate(async () => {
@@ -45,4 +45,46 @@ test('a room everyone has left stays open and can be rejoined', async ({ browser
     await expect(guest.getByText('Casey', { exact: true })).toBeVisible();
     await Promise.all([host, guest].map(p => leaveRoom(p)));
   } finally { await Promise.all(contexts.map(c => c.close())); }
+});
+
+test('an invite opens for a new guest and rejoins a returning guest', async ({ browser }) => {
+  const host = await browser.newPage();
+  const guest = await browser.newPage();
+  try {
+    await ready(host);
+    await host.getByLabel('Your name', { exact: true }).fill('Casey');
+    await host.getByRole('button', { name: 'Create a room' }).click();
+    await host.getByLabel(/Team name/).fill('Orchard');
+    await host.getByRole('button', { name: 'Create room', exact: true }).click();
+    await expect(roomMenu(host)).toBeVisible();
+    // Capture the actual link without replacing the developer's clipboard.
+    await host.evaluate(() => {
+      Object.defineProperty(navigator.clipboard, 'writeText', {
+        value: async (text: string) => { document.body.dataset.invite = text; },
+      });
+    });
+    await host.getByRole('button', { name: /Copy shareable invite link/ }).click();
+    const link = (await host.locator('body').getAttribute('data-invite'))!;
+    const code = new URL(link).searchParams.get('room')!;
+    expect(code).toBeTruthy();
+    await guest.goto(link);
+    const codeInput = guest.getByLabel('Room code', { exact: true });
+    await expect(codeInput).toHaveValue(code);
+    await guest.reload();
+    await expect(codeInput).toHaveValue(code);
+    await guest.getByRole('button', { name: 'Create a room' }).click();
+    await guest.getByRole('button', { name: 'Join a room' }).click();
+    await expect(codeInput).toHaveValue(code);
+    await guest.getByLabel('Your name', { exact: true }).fill('Robin');
+    await guest.getByRole('button', { name: 'Join room', exact: true }).click();
+    await expect(host.getByText('Robin', { exact: true })).toBeVisible();
+    await expect(guest.getByText('Orchard', { exact: true })).toBeVisible();
+    await leaveRoom(guest);
+    await expect(guest).not.toHaveURL(/room=/);
+    await guest.goto(link);
+    await expect(roomMenu(guest)).toBeVisible();
+    await expect(guest.getByText('Casey', { exact: true })).toBeVisible();
+    await leaveRoom(guest);
+    await leaveRoom(host);
+  } finally { await Promise.all([host.close(), guest.close()]); }
 });

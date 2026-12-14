@@ -162,6 +162,8 @@ export default function App() {
   // Keep the address bar in sync with the current room so the URL itself
   // is always a valid shareable/refreshable link, not just the copy-link button.
   useEffect(() => {
+    // Keep a pending invite refreshable until the first room session starts.
+    if (!roomCode && !autoJoinAttempted.current) return;
     const url = new URL(window.location.href);
     if (roomCode) {
       url.searchParams.set('room', roomCode);

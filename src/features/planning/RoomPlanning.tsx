@@ -50,10 +50,10 @@ export default function RoomPlanning({ room, uid, tickets, isCreator, onChange, 
         <div className="sp-planning-tools">
           <button onClick={() => setPanel('readiness')}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m3 6 2 2 4-4M12 6h9M3 13h5m4 0h9M3 20h5m4 0h9" /></svg>Readiness{count > 0 && <span>{checked}/{count}</span>}</button>
         </div>
-        <button className="sp-at-table" onClick={() => setPanel('tickets')}>
+        {(atTable || tickets.length > 0) && <button className="sp-at-table" onClick={() => setPanel('tickets')}>
           {atTable ? <>{atTable.key && <strong>{atTable.key}</strong>}<span>{atTable.title}</span></>
-            : <span>No ticket selected <small>{tickets.length ? 'Choose one from the backlog' : 'Add tickets to plan the next round'}</small></span>}
-        </button>
+            : <span>Choose a ticket</span>}
+        </button>}
         <div className="sp-planning-tools">
           <button onClick={() => setPanel('tickets')}>Tickets{tickets.length > 0 && <span>{tickets.length}</span>}</button>
         </div>

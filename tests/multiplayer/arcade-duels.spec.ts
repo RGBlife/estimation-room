@@ -150,7 +150,8 @@ for (const game of GAMES) {
       await voteAndReveal(host);
 
       // Hana challenges Gus from the game's page.
-      await host.getByRole('button', { name: /^Arcade/ }).click();
+      await host.getByRole('button', { name: 'Games' }).click();
+      await host.getByRole('menuitem', { name: /^Arcade/ }).click();
       await host.getByRole('button', { name: NAMES[game] }).click();
       await host.getByRole('button', { name: /Challenge someone/ }).click();
       await host.getByRole('radio', { name: /Gus/ }).check();

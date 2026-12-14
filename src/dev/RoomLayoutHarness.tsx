@@ -336,7 +336,7 @@ export default function RoomLayoutHarness() {
           onto a second row on a phone, and that row lands on top of the room
           menu -- which a test opens, and which real users need. Down here they
           sit clear of both the header and the voting bar. */}
-      <div className="pointer-events-none absolute bottom-0 left-0 z-50 flex flex-wrap items-center gap-2 px-3 py-2 [&>*]:pointer-events-auto">
+      <div style={params.get('controls') === '0' ? { display: 'none' } : undefined} className="pointer-events-none absolute bottom-0 left-0 z-50 flex flex-wrap items-center gap-2 px-3 py-2 [&>*]:pointer-events-auto">
         {/* Throws a paper aeroplane at every seat at once, without having to
             equip and click each one -- the flight is the thing being judged,
             and seeing it run to several targets at different distances and

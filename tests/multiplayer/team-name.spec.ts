@@ -15,7 +15,7 @@ test('team names create, broadcast, rename, clear and refresh remembered cards',
     const [host, guest] = await Promise.all(contexts.map(c => c.newPage()));
     await Promise.all([ready(host), ready(guest)]);
     await host.getByLabel('Your name', { exact: true }).fill('Host');
-    await host.getByRole('button', { name: 'or create a new room' }).click();
+    await host.getByRole('button', { name: 'Create a room' }).click();
     await host.getByLabel(/Team name/).fill('  Platform  ');
     await host.getByRole('button', { name: 'Create room', exact: true }).click();
     await expect(host).toHaveTitle(/Platform/);

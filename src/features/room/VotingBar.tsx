@@ -51,15 +51,19 @@ function DistributionBar({
 }: DistributionBarProps) {
   const maxCount = Math.max(1, ...distribution.map(d => d.count));
   const totalVotes = distribution.reduce((sum, d) => sum + d.count, 0);
-  const showSummary = deck.resultKind === 'average' ? hasAverage : distribution.length > 0;
+  const numeric = distribution.map(d => d.value).filter(value => /^\d+\+?$/.test(value));
+  const leaders = distribution.filter(d => d.isTop);
+  const showSummary = deck.resultKind === 'average' ? hasAverage : !!mode || modeIsTie;
+  const questions = distribution.find(group => group.value === '?')?.count ?? 0;
+  const coffee = distribution.find(group => group.value === '☕')?.count ?? 0;
   const short = useIsShortViewport();
   const maxBar = short ? COMPACT_MAX_BAR_HEIGHT : MAX_BAR_HEIGHT;
   return (
-    <div className={`flex flex-col items-center py-1 ${short ? 'gap-2' : 'gap-3.5'}`}>
+    <div className={`sp-results flex flex-col items-center py-1 ${short ? 'gap-2' : 'gap-3.5'}`}>
       {/* Tighter column spacing on narrow screens: at 22px between 38px bars
           each column costs 60px, so a 13-value deck wrapped to three rows and
           the bar grew tall enough to bury the seats behind it. */}
-      <div className="flex flex-wrap items-end justify-center gap-x-3 gap-y-4 sm:gap-5.5">
+      <div className="sp-histogram flex flex-wrap items-end justify-center gap-x-3 gap-y-4 sm:gap-5.5">
         {distribution.map((d, i) => {
           const dimmed = hoveredValue != null && hoveredValue !== d.value;
           return (
@@ -84,31 +88,31 @@ function DistributionBar({
           );
         })}
 
-        {showSummary && (
-          <div
-            className="sp-dist-average ml-1 border-l border-sp-border pl-2 text-center"
-            style={{ animationDelay: `${distribution.length * STAGGER_MS}ms` }}
-          >
-            {deck.resultKind === 'average' ? (
-              <>
-                <div className="font-sp-mono text-2xl font-bold text-sp-text">{average}</div>
-                <div className="mt-0.5 text-[11px] text-sp-text-faint">average</div>
-              </>
-            ) : (
-              <>
-                <div className="font-sp-mono text-2xl font-bold text-sp-text">{modeIsTie ? 'tie' : mode}</div>
-                <div className="mt-0.5 text-[11px] text-sp-text-faint">most picked</div>
-              </>
-            )}
-          </div>
-        )}
       </div>
+      {showSummary && (
+        <div className="sp-result-summary">
+          {deck.resultKind === 'average' ? <>
+            <strong>{leaders.length === 1
+              ? `${distribution.length === 1 && totalVotes > 1 ? 'Unanimous' : 'Most picked'} · ${leaders[0].value}`
+              : leaders.length === distribution.length ? 'Even split' : `Tie · ${leaders.map(d => d.value).join(' / ')}`}</strong>
+            <span><span>{average}</span> <span>average</span></span>
+          </> : <>
+            <strong>{modeIsTie ? 'Tie' : mode}</strong>
+            {mode && <span>most picked</span>}
+          </>}
+        </div>
+      )}
 
+      {!isWideSpread && !flaggedCount && (questions > 0 || coffee > 0) && (
+        <div className="text-sm text-sp-text-dim">
+          {questions > 0 ? 'What needs clarifying?' : 'Time for a break?'}
+        </div>
+      )}
       {isWideSpread && (
         <div
           className="sp-dist-average rounded-lg border border-sp-warn-border bg-sp-warn-bg px-3.5 py-1.5 text-sm font-semibold text-sp-warn-text"
           style={{ animationDelay: `${distribution.length * STAGGER_MS + 80}ms` }}
-        >⚠ Wide spread — discuss?</div>
+        >Wide spread{numeric.length > 1 && ` · ${numeric[0]} to ${numeric.at(-1)}`}. Discuss before moving on.</div>
       )}
 
       {flaggedCount > 0 && (
@@ -119,10 +123,6 @@ function DistributionBar({
           ? 'Everyone flagged this as needing to be broken down'
           : `${flaggedCount} of ${totalVotes} flagged this as needing to be broken down`}</div>
       )}
-
-      {/* Purely a visual separator, and on a short screen its own height plus
-          the gap either side is worth more as seat space. */}
-      {!short && <div className="h-px w-[120px] max-w-[60%] bg-sp-border" />}
 
       <NextRoundAction onStartNextRound={onStartNextRound} nextTicket={nextTicket} />
     </div>
@@ -145,8 +145,9 @@ function VoteCardRow({ deck, myVote, onSelect, exiting, animate }: VoteCardRowPr
   const values = deck.values ?? [];
   return (
     <>
-      <span id="sp-vote-label" className="text-xs font-semibold whitespace-nowrap text-sp-text-faint">Your vote</span>
-      <div role="group" aria-labelledby="sp-vote-label" className="flex flex-wrap justify-center gap-2">
+      <span id="sp-vote-label" className="sr-only">Your vote</span>
+      <span className="sp-vote-prompt" aria-live="polite">{myVote == null ? 'Choose your estimate' : `You voted ${myVote}`}</span>
+      <div role="group" aria-labelledby="sp-vote-label" data-deck={deck.id} className="sp-hand flex flex-wrap justify-center gap-2">
         {values.map((spec, i) => {
           const { value, wide, warn } = spec;
           const selected = value === myVote;

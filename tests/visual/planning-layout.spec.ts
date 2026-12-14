@@ -135,6 +135,7 @@ test('a guest imports, edits and highlights tickets; only the creator brings one
   await expect(tickets.getByText('The room creator brings tickets to the table.')).toBeVisible();
   await expect(tickets.getByRole('button', { name: 'Clear backlog' })).toHaveCount(0);
 
+  if (page.viewportSize()!.width <= 600) await tickets.getByText('Back to backlog', { exact: false }).click();
   // The same export again: what is already in the backlog is left unticked.
   await tickets.getByRole('button', { name: 'Add tickets' }).click();
   await tickets.getByLabel('Paste tickets or drop a CSV').focus();

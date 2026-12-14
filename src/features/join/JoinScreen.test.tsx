@@ -35,7 +35,7 @@ describe('JoinScreen', () => {
 
   it('starts in join mode with the join button disabled until a name and room code are entered', () => {
     renderJoinScreen();
-    expect(screen.getByText('Join room')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Join room' })).toBeDisabled();
   });
 
   it('enables the submit button once a name and room code are present, and calls onJoin', async () => {
@@ -45,7 +45,7 @@ describe('JoinScreen', () => {
     await user.type(screen.getByPlaceholderText('e.g. Sam Rivera'), 'Ada');
     await user.type(screen.getByPlaceholderText('Enter your room code'), 'abcd');
 
-    const submit = screen.getByText('Join room');
+    const submit = screen.getByRole('button', { name: 'Join room' });
     expect(submit).toBeEnabled();
     await user.click(submit);
 
@@ -60,12 +60,12 @@ describe('JoinScreen', () => {
     const user = userEvent.setup();
     const { props } = renderJoinScreen();
 
-    await user.click(screen.getByText('or create a new room'));
-    expect(screen.getByText('or join an existing room')).toBeInTheDocument();
-    expect(screen.getByText('Create room')).toBeInTheDocument();
+    await user.click(screen.getByText('Create a room'));
+    expect(screen.getByText('Join a room')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create room' })).toBeInTheDocument();
 
     await user.type(screen.getByPlaceholderText('e.g. Sam Rivera'), 'Ada');
-    await user.click(screen.getByText('Create room'));
+    await user.click(screen.getByRole('button', { name: 'Create room' }));
 
     expect(props.onCreate).toHaveBeenCalledOnce();
     const [payload] = props.onCreate.mock.calls[0];
@@ -79,7 +79,7 @@ describe('JoinScreen', () => {
     // (inert) until creating.
     expect(screen.getByText('Estimation deck').closest('[inert]')).not.toBeNull();
 
-    await user.click(screen.getByText('or create a new room'));
+    await user.click(screen.getByText('Create a room'));
     expect(screen.getByText('Estimation deck').closest('[inert]')).toBeNull();
     expect(screen.getByRole('button', { name: 'Fibonacci' })).toHaveClass('bg-sp-accent');
   });
@@ -88,10 +88,10 @@ describe('JoinScreen', () => {
     const user = userEvent.setup();
     const { props } = renderJoinScreen();
 
-    await user.click(screen.getByText('or create a new room'));
+    await user.click(screen.getByText('Create a room'));
     await user.click(screen.getByRole('button', { name: 'T-shirt' }));
     await user.type(screen.getByPlaceholderText('e.g. Sam Rivera'), 'Ada');
-    await user.click(screen.getByText('Create room'));
+    await user.click(screen.getByRole('button', { name: 'Create room' }));
 
     const [payload] = props.onCreate.mock.calls[0];
     expect(payload.deck).toBe('tshirt');
@@ -104,7 +104,7 @@ describe('JoinScreen', () => {
     await user.type(screen.getByPlaceholderText('e.g. Sam Rivera'), 'Ada');
     await user.type(screen.getByPlaceholderText('Enter your room code'), 'ABCD');
     await user.click(screen.getByText('Observer'));
-    await user.click(screen.getByText('Join room'));
+    await user.click(screen.getByRole('button', { name: 'Join room' }));
 
     const [, payload] = props.onJoin.mock.calls[0];
     expect(payload.isObserver).toBe(true);
@@ -120,7 +120,7 @@ describe('JoinScreen', () => {
     expect(screen.getByText('Observer')).toHaveClass('text-sp-bg');
 
     await user.type(screen.getByPlaceholderText('Enter your room code'), 'ABCD');
-    await user.click(screen.getByText('Join room'));
+    await user.click(screen.getByRole('button', { name: 'Join room' }));
 
     const [, payload] = props.onJoin.mock.calls[0];
     expect(payload.isObserver).toBe(true);
@@ -214,16 +214,16 @@ it('offers remembered teams only on create and trims an optional name', async ()
   const { props } = renderJoinScreen();
   expect(screen.getByLabelText(/Team name/).closest('[inert]')).not.toBeNull();
   await user.type(screen.getByLabelText('Your name'), 'Ada');
-  await user.click(screen.getByText('or create a new room'));
+  await user.click(screen.getByText('Create a room'));
   const input = screen.getByLabelText(/Team name/);
   expect(input).toHaveAttribute('maxLength', '40');
   expect(document.querySelector('datalist option')).toHaveAttribute('value', 'Platform');
-  await user.click(screen.getByText('Create room'));
+  await user.click(screen.getByRole('button', { name: 'Create room' }));
   expect(props.onCreate.mock.calls[0][0]).not.toHaveProperty('teamName');
   await user.type(input, '   ');
-  await user.click(screen.getByText('Create room'));
+  await user.click(screen.getByRole('button', { name: 'Create room' }));
   expect(props.onCreate.mock.calls[1][0]).not.toHaveProperty('teamName');
   await user.type(input, 'Platform  ');
-  await user.click(screen.getByText('Create room'));
+  await user.click(screen.getByRole('button', { name: 'Create room' }));
   expect(props.onCreate.mock.calls[2][0].teamName).toBe('Platform');
 });

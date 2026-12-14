@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import RoomHeader from './RoomHeader.tsx';
 import { DECKS } from './decks.ts';
@@ -58,14 +58,16 @@ describe('RoomHeader', () => {
 
   it('offers weapon controls for observers', () => {
     renderHeader({ isObserver: true });
-    expect(screen.getByText(/Choose Your Weapon/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Games' }));
+    expect(screen.getByRole('menuitem', { name: 'Throw something' })).toBeInTheDocument();
     expect(screen.queryByText(/Cancel throwing/)).not.toBeInTheDocument();
   });
 
   it('shows "Choose Your Weapon" when unequipped, "Cancel throwing <label>" when equipped', async () => {
     const user = userEvent.setup();
     const { props, rerender } = renderHeader({ equippedWeaponId: null });
-    expect(screen.getByText(/Choose Your Weapon/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Games' }));
+    expect(screen.getByRole('menuitem', { name: 'Throw something' })).toBeInTheDocument();
 
     rerender(
       <RoomHeader
@@ -85,7 +87,8 @@ describe('RoomHeader', () => {
     // own seat clickable while it's invisible (you're in the car).
     const user = userEvent.setup();
     const { props } = renderHeader({ isRevealed: true, isDriving: true });
-    const weaponBtn = screen.getByText(/Choose Your Weapon/);
+    fireEvent.click(screen.getByRole('button', { name: 'Games' }));
+    const weaponBtn = screen.getByRole('menuitem', { name: 'Throw something' });
     expect(weaponBtn).toBeDisabled();
     await user.click(weaponBtn);
     expect(props.onOpenWeaponTray).not.toHaveBeenCalled();
@@ -133,12 +136,14 @@ describe('RoomHeader', () => {
 
   it('shows the GTA Mode button once revealed on a non-touch device', () => {
     renderHeader({ isRevealed: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Games' }));
     expect(screen.getByText(/GTA Mode/)).toBeInTheDocument();
   });
 
   it('hides the GTA Mode button on a touch-primary device -- driving needs a keyboard', () => {
     touchPrimary = true;
     renderHeader({ isRevealed: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Games' }));
     expect(screen.queryByText(/GTA Mode/)).not.toBeInTheDocument();
   });
 
@@ -165,10 +170,11 @@ describe('RoomHeader', () => {
     const user = userEvent.setup();
     const onOpen = vi.fn();
     const { rerender, props } = renderHeader({ arcade: { coins: 0, available: false, onOpen } });
-    await user.click(screen.getByRole('button', { name: 'Arcade, opens after the reveal' }));
+    await user.click(screen.getByRole('button', { name: 'Games' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Arcade After reveal' }));
     expect(onOpen).not.toHaveBeenCalled();
     rerender(<RoomHeader {...props} arcade={{ coins: 45, available: true, alert: 'Challenge', onOpen }} />);
-    await user.click(screen.getByRole('button', { name: 'Arcade, Challenge, 45 coins' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Arcade Challenge · 45 coins' }));
     expect(onOpen).toHaveBeenCalledOnce();
   });
 });

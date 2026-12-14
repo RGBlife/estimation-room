@@ -16,9 +16,14 @@ for (const theme of ['light', 'dark']) {
     await page.waitForTimeout(350);
     expect(await fits()).toBe(true);
     await page.screenshot({ path: test.info().outputPath('avatar-expanded.png'), fullPage: true });
-    await page.getByRole('button', { name: 'or create a new room' }).click();
+    await page.getByRole('button', { name: 'Save avatar' }).click();
+    await page.getByRole('button', { name: 'Create a room' }).click();
     await expect(page.getByRole('button', { name: 'Create room', exact: true })).toBeEnabled();
     await page.getByLabel(/Team name/).fill('W'.repeat(40));
+    await page.locator('.sp-join-card').evaluate(async card => {
+      await Promise.all(card.getAnimations({ subtree: true }).map(animation => animation.finished));
+    });
+    await expect(page.getByRole('button', { name: 'Create room', exact: true })).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: test.info().outputPath(`create-team-${theme}.png`), fullPage: true });
     expect(await fits()).toBe(true);
     const inputSize = await page.getByLabel('Your name', { exact: true }).evaluate(el => parseFloat(getComputedStyle(el).fontSize));
@@ -90,7 +95,8 @@ test('observer tray and in-room avatar editor fit the viewport', async ({ page }
   await page.screenshot({ path: test.info().outputPath('avatar-editor.png'), fullPage: true });
   await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByRole('button', { name: 'You', exact: true })).toBeFocused();
-  await page.getByRole('button', { name: /Choose Your Weapon/ }).click();
+  await page.getByRole('button', { name: 'Games' }).click();
+  await page.getByRole('menuitem', { name: /Throw something/ }).click();
   const tray = page.getByRole('dialog', { name: 'From the observer rail' });
   await expect(tray.getByRole('button')).toHaveCount(6);
   await expect(tray.getByRole('button', { name: 'Stale pastry' })).toBeInViewport();
@@ -152,4 +158,79 @@ test('team names edit from the header without a rename menu or modal', async ({ 
     await page.getByRole('button', { name: 'Room menu', exact: true }).click();
     await expect(page.getByRole('menuitem', { name: /rename/i })).toHaveCount(0);
   }
+});
+
+test('the primary action fits before scrolling and the editor leaves the form in place', async ({ page }) => {
+  await page.goto('/?visual-test=join');
+  const submit = page.getByRole('button', { name: 'Join room', exact: true });
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  const heading = page.getByRole('heading', { level: 1 });
+  await page.evaluate(() => document.fonts.ready);
+  const before = await heading.boundingBox();
+  await page.getByRole('button', { name: 'Customise your avatar' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect(await heading.boundingBox()).toEqual(before);
+  await page.keyboard.press('Escape');
+  await expect(submit).toBeVisible();
+});
+
+test('a full round keeps results and the next action visible', async ({ page }) => {
+  await page.goto('/?visual-test=room&controls=0&teamName=Trailblazers&names=Sam,Maya,Alex,Finn,Jo,Chris,Nina,Theo&tickets=demo');
+  await page.evaluate(() => document.documentElement.dataset.theme = 'dark');
+  await page.getByRole('button', { name: 'Tickets 6' }).click();
+  await page.getByRole('button', { name: /^WEB-142 .*Keep filters/ }).click();
+  await page.getByRole('button', { name: 'Start estimating' }).click();
+  await page.getByRole('button', { name: '5', exact: true }).click();
+  await expect(page.getByText('You voted 5')).toBeVisible();
+  await expect(page.getByText(/8\/8 voted|Everyone voted/).first()).toBeVisible({ timeout: 10000 });
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: test.info().outputPath('voting.png') });
+  await page.getByRole('button', { name: 'Reveal votes' }).click();
+  await expect(page.getByText('Most picked · 5')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Start next ticket/ })).toBeInViewport({ ratio: 1 });
+  await page.waitForTimeout(750);
+  const dock = (await page.locator('.sp-voting-dock').boundingBox())!;
+  for (const avatar of await page.locator('.sp-seat-grounded img').all()) {
+    const bounds = (await avatar.boundingBox())!;
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(dock.y);
+  }
+  await page.screenshot({ path: test.info().outputPath('results.png') });
+});
+
+test('eight different estimates fit on one line on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?visual-test=room&controls=0&seats=10&voted=8&observers=4&revealed=1');
+  await expect(page.getByRole('button', { name: 'Start next round' })).toBeInViewport({ ratio: 1 });
+  const bars = page.locator('.sp-dist-column');
+  await expect(bars).toHaveCount(8);
+  expect(await bars.evaluateAll(nodes => new Set(nodes.map(node => (node as HTMLElement).offsetTop)).size)).toBe(1);
+});
+
+test('switching modes anchors the wordmark and shared fields throughout the transition', async ({ page }) => {
+  await page.goto('/?visual-test=join');
+  await page.getByLabel('Room code').fill('ABCD');
+  await page.evaluate(() => document.fonts.ready);
+  const anchors = '.sp-wordmark, .sp-join-intro, .sp-join-modes, #join-name, .sp-role';
+  const positions = await page.locator(anchors).evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().top));
+  for (const mode of ['Create a room', 'Join a room']) {
+    await page.getByRole('button', { name: mode, exact: true }).click();
+    const movement = await page.evaluate(async ({ anchors, positions }) => {
+      let delta = 0;
+      const start = performance.now();
+      do {
+        await new Promise(requestAnimationFrame);
+        document.querySelectorAll(anchors).forEach((node, i) => {
+          delta = Math.max(delta, Math.abs(positions[i] - node.getBoundingClientRect().top));
+        });
+      } while (performance.now() - start < 350);
+      return delta;
+    }, { anchors, positions });
+    expect(movement).toBeLessThan(1);
+    if (mode === 'Create a room') await page.getByLabel(/Team name/).fill('Orchard');
+  }
+  await expect(page.getByLabel('Room code')).toHaveValue('ABCD');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('button', { name: 'Create a room' }).click();
+  await expect(page.getByLabel(/Team name/)).toHaveValue('Orchard');
+  await expect(page.locator('.sp-mode-slot > div:not([inert])')).toHaveCSS('opacity', '1');
 });

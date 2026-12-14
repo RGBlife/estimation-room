@@ -143,3 +143,17 @@
   .sp-ticket-list { max-height: 235px; }
   .sp-ticket-detail > h3 { font-size: 25px; }
 }
+
+.sp-at-table { justify-content: center; font-size: 16px; font-weight: 600; }
+.sp-at-table strong { font-size: 13px; color: var(--sp-accent-text); }
+.sp-at-table:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.sp-at-table:not(:has(strong)) { font-size: 14px; color: var(--sp-text-dimmer); }
+.sp-back-to-list { display: none; }
+@media (max-width: 600px) {
+  .sp-planning-bar:has(.sp-at-table strong) { flex-wrap: wrap; row-gap: 0; }
+  .sp-at-table:has(strong) { order: 1; flex: 1 0 100%; justify-content: flex-start; font-size: 15px; padding-bottom: 6px; }
+  .sp-at-table > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: anywhere; }
+  .sp-ticket-browser[data-detail=true] .sp-ticket-list-pane,
+  .sp-ticket-browser[data-detail=false] .sp-ticket-detail { display: none; }
+  .sp-back-to-list { display: block; align-self: flex-start; min-height: 44px; color: var(--sp-accent-text); cursor: pointer; }
+}
